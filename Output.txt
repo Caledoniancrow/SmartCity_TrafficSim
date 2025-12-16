@@ -1,0 +1,3 @@
+Simulation Statistics Report
+----------------------------
+Total Finished Vehicles: TODO
