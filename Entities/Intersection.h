@@ -17,17 +17,16 @@ private:
     int MaxWait;
     int CancelT;
 
-    // SWITCHING COST LOGIC
-    int SwitchingCost;      // Configurable delay (e.g., 2 ticks)
-    int SwitchCooldownTimer; // Counts down during switching
-    int CurrentGreenLane;   // Track which lane is green (-1 if none/all red)
+    int SwitchingCost;
+    int SwitchCooldownTimer;
+    int CurrentGreenLane;
 
 public:
     Intersection(int id, int maxWait, int cancelTime, int switchingCost = 2)
         : ID(id), MaxWait(maxWait), CancelT(cancelTime), SwitchingCost(switchingCost) {
 
         SwitchCooldownTimer = 0;
-        CurrentGreenLane = -1; // Start with no green lane
+        CurrentGreenLane = -1;
 
         for (int i = 0; i < 5; ++i) {
             lanes[i] = new Lane(i + 1);
@@ -41,66 +40,79 @@ public:
         }
     }
 
-    // --- TIMESTEP UPDATE ---
     void Update() {
-        // 1. Handle Switching Cost (Cooldown)
         if (SwitchCooldownTimer > 0) {
             SwitchCooldownTimer--;
-            // Ensure ALL lights are RED during cooldown
-            for (int i = 0; i < 5; ++i) if (lights[i]) lights[i]->Reset();
-            return; // No other updates allowed during cooldown
+            if (SwitchCooldownTimer == 0) {
+                if (CurrentGreenLane != -1 && lights[CurrentGreenLane]) {
+                    lights[CurrentGreenLane]->ForceGreen();
+                }
+            }
+            return;
         }
-
-        // 2. Update Lights Logic
-        // Simple Round-Robin for Phase 2:
-        // If current green light finishes, switch to next.
 
         if (CurrentGreenLane != -1) {
             TrafficLight* curr = lights[CurrentGreenLane];
-            curr->Update();
+            if (curr) curr->Update();
 
-            if (curr->isRed()) {
-                // Light just turned Red (finished cycle)
-                // Trigger Switching Cost
+            if (curr && curr->isRed()) {
                 SwitchCooldownTimer = SwitchingCost;
-
-                // Find next lane
-                int nextLane = (CurrentGreenLane + 1) % 5; // Simple loop
-                // Skip blocked lanes? Logic can be smarter here.
-
+                int nextLane = (CurrentGreenLane + 1) % 5;
                 CurrentGreenLane = nextLane;
-                // Don't turn green yet! Wait for cooldown to finish next ticks.
             }
         }
         else {
-            // First start
             CurrentGreenLane = 0;
-            lights[0]->ForceGreen();
+            if (lights[0]) lights[0]->ForceGreen();
         }
 
-        // 3. Handle Blockages (Reset specific blocked lanes)
         for (int i = 0; i < 5; ++i) {
             if (blockedLanes[i] && lights[i]) lights[i]->Reset();
         }
     }
 
-    // --- ADDITION ---
-    void AddVehicleToLane(Vehicle* v) {
-        if (!v) return;
-        int index = v->getLN() - 1;
+    // UPDATED: Returns bool. True if added, False if blocked/reroute needed.
+    bool AddVehicleToLane(Vehicle* v) {
+        if (!v) return false;
+        int laneID = v->getLN();
+        int index = laneID - 1;
+
         if (index >= 0 && index < 5 && lanes[index]) {
+            // Check Blockage
+            if (blockedLanes[index]) {
+                cout << "[INT] Lane " << laneID << " is blocked by accident." << endl;
+
+                // Attempt Local Reroute first (Bonus point: Reroute Policy)
+                for (int i = 0; i < 5; ++i) {
+                    if (!blockedLanes[i] && lanes[i]) {
+                        cout << " -> Local Reroute to Lane " << (i + 1) << endl;
+                        lanes[i]->AddVehicle(v);
+                        return true; // Successfully added locally
+                    }
+                }
+
+                // If all lanes blocked, return false to trigger Smart Rerouting (Global)
+                cout << " -> All lanes blocked! Requesting Global Reroute." << endl;
+                return false;
+            }
+
+            // Normal Addition
             lanes[index]->AddVehicle(v);
+            return true;
+        }
+        else {
+            cout << "Error: Vehicle assigned to invalid Lane " << laneID << endl;
+            return false;
         }
     }
 
-    // --- REMOVAL (Green Light) ---
-    Vehicle* MoveVehicleFromLane(int laneID) {
-        // Only allow movement if NOT in switching cooldown
-        if (SwitchCooldownTimer > 0) return nullptr;
+    // ... (MoveVehicleFromLane, CheckAutoEvents, RemoveVehicle, etc. remain same) ...
+    // Including abbreviated versions to keep file valid/compile-ready
 
+    Vehicle* MoveVehicleFromLane(int laneID) {
+        if (SwitchCooldownTimer > 0) return nullptr;
         int index = laneID - 1;
         if (index < 0 || index >= 5 || !lanes[index]) return nullptr;
-
         if (lights[index]->isGreen() && !blockedLanes[index]) {
             Vehicle* v = nullptr;
             if (lanes[index]->PickNextVehicle(v)) return v;
@@ -108,7 +120,6 @@ public:
         return nullptr;
     }
 
-    // --- AUTOMATIC LOGIC (Fixed Signature) ---
     void CheckAutoEvents(int CurrentTime, Queue<Vehicle*>* cancelledListRef) {
         for (int i = 0; i < 5; ++i) {
             if (lanes[i]) {
@@ -119,7 +130,6 @@ public:
         }
     }
 
-    // --- UTILS ---
     bool RemoveVehicle(int vehicleID) {
         for (int i = 0; i < 5; ++i) {
             if (lanes[i] && lanes[i]->RemoveVehicle(vehicleID)) return true;
@@ -141,7 +151,6 @@ public:
 
     void PrintStatus() const {
         cout << "--- Intersection " << ID << " Status ---" << endl;
-
         if (SwitchCooldownTimer > 0) cout << "   [ SWITCHING PHASE - ALL RED ]" << endl;
         else cout << "   [ Active Lane: " << (CurrentGreenLane + 1) << " ]" << endl;
 
