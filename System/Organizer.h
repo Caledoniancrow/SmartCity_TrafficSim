@@ -46,7 +46,6 @@ public:
     void setSimulationParams(int maxWait, int cancelTime) {
         MaxWait = maxWait;
         CancelTime = cancelTime;
-        // Optionally pass to intersection if it stores its own copy
     }
 
     void AddEvent(Event* e) {
@@ -57,27 +56,33 @@ public:
 
     void Step() {
         // 1. Process Events
+        // Loop to execute ALL events happening at or before CurrentTime
         while (true) {
             Event* e = nullptr;
             if (EventsList.IsEmpty()) break;
 
             Event* temp = EventsList.peek();
+
+            // CRITICAL FIX: Ensure we only process events for NOW
+            // If the event time is in the future, we stop and wait for next tick.
             if (temp->getTime() > CurrentTime) {
                 break;
             }
 
+            // Event is ready (Time <= CurrentTime)
             EventsList.dequeue(e);
 
             if (e) {
+                // Execute and clean up
                 e->Execute(this);
                 delete e;
             }
         }
 
-        // 2. Update Intersection
+        // 2. Update Intersection (Lights, Blockages)
         if (inter) inter->Update();
 
-        // 3. Move Vehicles
+        // 3. Move Vehicles (Lane -> Active)
         for (int i = 1; i <= 5; ++i) {
             Vehicle* v = inter->MoveVehicleFromLane(i);
             if (v) {
@@ -85,15 +90,15 @@ public:
             }
         }
 
-        // 4. Update Active
+        // 4. Update Active Vehicles (Crossing -> Finished)
         active.update(&finished);
 
         // 5. Automatic Logic (Rubric: Auto-P, Auto-X)
-        // Pass the CancelledList so lanes can move cars there directly
         if (inter) {
             inter->CheckAutoEvents(CurrentTime, cancelled.getList());
         }
 
+        // Advance Time at the very end of the step
         CurrentTime++;
     }
 

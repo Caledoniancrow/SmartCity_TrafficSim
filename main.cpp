@@ -35,13 +35,15 @@ int main() {
 
     while (maxTimesteps--) {
         // A. Print State (unless Silent)
+        cout << "DEBUG: Top of Loop, Time=" << org->getCurrentTime() << endl;
         if (mode != 3) {
             ui->PrintCurrentState();
         }
 
         // B. Advance Time
         org->Step();
-
+       
+        cout << "DEBUG: Step finished. New Time: " << org->getCurrentTime() << endl;
         // C. Wait based on mode
         if (mode == 1) {
             cout << "Press Enter to next step...";
