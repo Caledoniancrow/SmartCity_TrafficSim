@@ -13,6 +13,8 @@ public:
         : Event(time, vehicleID), INT_ID(inter), Lane_ID(lane) {
     }
 
+    int getSubPriority() const override { return 4; }
+
     void Execute(Organizer* pOrg) override {
         // Log the action
         cout << "Time " << Time << ": Executing Cancel Request for Vehicle " << ID << endl;
@@ -20,7 +22,7 @@ public:
         // Logic: Access the specific Intersection -> Lane -> Remove specific car
         // Note: You will need to implement 'RemoveVehicle(ID)' in Intersection/Lane later.
 
-        Intersection* inter = pOrg->getIntersection();
+        Intersection* inter = pOrg->getIntersection(ID);
         if (inter) {
             // Placeholder call - You need to add this method to Intersection.h!
             // inter->RemoveVehicleFromLane(Lane_ID, ID);

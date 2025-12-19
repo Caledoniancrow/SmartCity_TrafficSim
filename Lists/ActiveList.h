@@ -3,6 +3,7 @@
 #include "../Entities/Vehicle.h"
 #include "CompletedList.h"
 #include <iostream>
+#include <cstdlib> 
 
 using namespace std;
 
@@ -23,15 +24,37 @@ public:
         activeQ.enqueue(ac);
     }
 
-    void update(CompletedList* finished) {
+    // Logic for progress + breakdowns
+    void update(CompletedList* finished, int currentTime) {
         Queue<ActiveCar*> tempQ;
         ActiveCar* ac = nullptr;
 
+        int crossingBreakChance = 1; // 0.1% chance
+
         while (activeQ.dequeue(ac)) {
+            if (!ac || !ac->v) { delete ac; continue; }
+
+            // 1. Check if already broken
+            if (ac->v->isBroken()) {
+                ac->v->decrementBrokenTime();
+                tempQ.enqueue(ac);
+                continue;
+            }
+
+            // 2. Random Breakdown
+            if (rand() % 1000 < crossingBreakChance) {
+                int duration = (rand() % 5) + 3;
+                ac->v->breakDown(duration);
+                cout << "[ACCIDENT] Vehicle " << ac->v->GetID() << " broke down while crossing!" << endl;
+                tempQ.enqueue(ac);
+                continue;
+            }
+
+            // 3. Progress
             ac->remainingTime--;
+
             if (ac->remainingTime <= 0) {
-                // Before finishing, calculate total statistics if needed
-                // e.g., ac->v->setFinishTime(CurrentTime);
+                ac->v->setCT(currentTime);
                 finished->addVehicle(ac->v);
                 delete ac;
             }
@@ -49,24 +72,42 @@ public:
         return activeQ.IsEmpty();
     }
 
-    // REQUIREMENT: Print "Vehicles Crossing: ID (XD remaining = X)"
+    bool hasActiveFV(int laneID, int intersectionID) {
+        Queue<ActiveCar*> tempQ;
+        ActiveCar* ac = nullptr;
+        bool found = false;
+
+        while (activeQ.dequeue(ac)) {
+            if (ac->v && ac->v->getType() == "FV" &&
+                ac->v->getLN() == laneID &&
+                ac->v->getINT() == intersectionID) {
+                found = true;
+            }
+            tempQ.enqueue(ac);
+        }
+
+        while (tempQ.dequeue(ac)) {
+            activeQ.enqueue(ac);
+        }
+        return found;
+    }
+
     void print() {
         cout << "Vehicles Crossing: ";
-
-        // We need to peek/iterate without destroying.
-        // Since Queue usually destroys on dequeue, we dequeue/print/enqueue.
-
         Queue<ActiveCar*> tempQ;
         ActiveCar* ac = nullptr;
         bool empty = true;
 
         while (activeQ.dequeue(ac)) {
             empty = false;
-            cout << ac->v->GetID() << " (XD rem=" << ac->remainingTime << ") ";
+            if (ac->v) {
+                cout << ac->v->GetID() << "(XD=" << ac->remainingTime;
+                if (ac->v->isBroken()) cout << "-BRK";
+                cout << ") ";
+            }
             tempQ.enqueue(ac);
         }
 
-        // Restore
         while (tempQ.dequeue(ac)) {
             activeQ.enqueue(ac);
         }

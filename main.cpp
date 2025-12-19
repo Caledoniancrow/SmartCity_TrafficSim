@@ -11,14 +11,37 @@ int main() {
 
     // 1. Initialize the Core System
     // Note: MaxWait and CancelTime will be overwritten by ReadInputFile
-    Intersection* inter = new Intersection(1, 5, 10);
-    Organizer* org = new Organizer(inter);
+ 
+    Organizer* org = new Organizer();
     UI* ui = new UI(org);
 
     // 2. Load Simulation Data
     string filename;
-    cout << "Enter input filename (e.g. input.txt): ";
-    cin >> filename;
+    while (true) {
+        cout << "Enter input filename (Press Enter for default: Input.txt): ";
+
+        // Use getline to allow empty input (Enter key)
+        // If the program skips this input, uncomment the line below:
+        // if (cin.peek() == '\n') cin.ignore(); 
+        getline(cin, filename);
+
+        // Handle Default
+        if (filename.empty()) {
+            filename = "Input.txt";
+        }
+
+        // Check if file exists
+        ifstream f(filename);
+        if (f.good()) {
+            f.close();
+            break; // Found it! Break the loop
+        }
+        else {
+            cout << "[ERROR] File '" << filename << "' not found. Please try again." << endl;
+        }
+    }
+
+    // Pass the VALID filename to the UI
     ui->ReadInputFile(filename);
 
     // 3. Select Mode
@@ -46,25 +69,31 @@ int main() {
         cout << "DEBUG: Step finished. New Time: " << org->getCurrentTime() << endl;
         // C. Wait based on mode
         if (mode == 1) {
-            cout << "Press Enter to next step...";
-            cin.ignore();
-            if (cin.peek() == '\n') cin.ignore(); // Wait for actual Enter
+            cout << "Press Enter to advance...";
+            // This trick handles the buffer issues often found in C++ loops
+            if (cin.peek() == '\n') cin.ignore();
+            cin.get();
         }
         else if (mode == 2) {
             Sleep(1000); // 1 Second delay (Windows)
         }
 
         // Break condition: If Organizer lists are empty? 
-        // if (org->IsSimulationDone()) break; 
+         if (org->isSimulationDone())    break; 
     }
 
     // 5. Generate Output Statistics
-    ui->OutputStatsFile("Output.txt");
+    string outFilename;
+    cout << "Enter output filename (default: Output.txt): ";
+    cin.ignore(); // clear buffer
+    getline(cin, outFilename);
+    if (outFilename.empty()) outFilename = "Output.txt";
+
+    ui->OutputStatsFile(outFilename);
 
     // 6. Cleanup
     delete ui;
     delete org;
-    delete inter;
 
     return 0;
 }

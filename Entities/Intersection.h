@@ -40,7 +40,12 @@ public:
         }
     }
 
-    void Update() {
+    int getCurrentGreenLaneID() const {
+        return (CurrentGreenLane == -1) ? 0 : (CurrentGreenLane + 1);
+    }
+
+    // MODIFIED: Update now takes a lock parameter
+    void Update(bool lockedByFV = false) {
         if (SwitchCooldownTimer > 0) {
             SwitchCooldownTimer--;
             if (SwitchCooldownTimer == 0) {
@@ -55,10 +60,19 @@ public:
             TrafficLight* curr = lights[CurrentGreenLane];
             if (curr) curr->Update();
 
+            // If light wants to turn Red...
             if (curr && curr->isRed()) {
-                SwitchCooldownTimer = SwitchingCost;
-                int nextLane = (CurrentGreenLane + 1) % 5;
-                CurrentGreenLane = nextLane;
+                if (lockedByFV) {
+                    // LANE LOCKED: Extend Green Light
+                    curr->ForceGreen();
+                    // Optional: cout << " [INT] Light kept GREEN for FV crossing." << endl;
+                }
+                else {
+                    // Normal Switch
+                    SwitchCooldownTimer = SwitchingCost;
+                    int nextLane = (CurrentGreenLane + 1) % 5;
+                    CurrentGreenLane = nextLane;
+                }
             }
         }
         else {
@@ -151,6 +165,15 @@ public:
 
     void PrintStatus() const {
         cout << "--- Intersection " << ID << " Status ---" << endl;
+
+        // Check if ALL lanes are blocked (Road Closure)
+        bool allBlocked = true;
+        for (int i = 0; i < 5; ++i) if (!blockedLanes[i]) allBlocked = false;
+
+        if (allBlocked) {
+            cout << "   [[[ CRITICAL: INTERSECTION FULLY BLOCKED / CLOSED ]]]" << endl;
+        }
+
         if (SwitchCooldownTimer > 0) cout << "   [ SWITCHING PHASE - ALL RED ]" << endl;
         else cout << "   [ Active Lane: " << (CurrentGreenLane + 1) << " ]" << endl;
 
@@ -159,10 +182,23 @@ public:
                 lanes[i]->PrintLaneStatus();
                 cout << "   Light: ";
                 if (lights[i]) lights[i]->print();
-                if (blockedLanes[i]) cout << " [BLOCKED]";
+
+                // Enhanced Block Display
+                if (blockedLanes[i]) cout << " [!!! BLOCKED !!!]";
+
                 cout << endl;
             }
         }
+    }
+
+    int getTotalEVQueueSize() const {
+        int total = 0;
+        for (int i = 0; i < 5; ++i) {
+            if (lanes[i]) {
+                total += lanes[i]->getEVCount();
+            }
+        }
+        return total;
     }
 
     ~Intersection() {

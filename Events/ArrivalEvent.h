@@ -23,6 +23,7 @@ public:
     ArrivalEvent(int time, string type, int id, int xd, int inter, int lane, int p = 0, bool c = false)
         : Event(time, id), Type(type), XD(xd), INT_ID(inter), Lane_ID(lane), Prio(p), Cargo(c) {
     }
+    int getSubPriority() const override { return 1; }
 
     void Execute(Organizer* pOrg) override {
         Vehicle* v = nullptr;
@@ -40,11 +41,19 @@ public:
             v = new FV(ID, Time, XD, INT_ID, Lane_ID, Cargo);
         }
 
-        if (v && pOrg->getIntersection()) {
-            // UPDATED: Check return value. If false, trigger Smart Rerouting.
-            if (!pOrg->getIntersection()->AddVehicleToLane(v)) {
-                // Lane/Intersection blocked, send to Smart Reroute logic in Organizer
-                pOrg->SmartReroute(v);
+        if (v) {
+            // REPLACE: Intersection* inter = pOrg->getIntersection();
+            // WITH THIS:
+            Intersection* inter = pOrg->getIntersection(INT_ID);
+
+            if (inter) {
+                if (!inter->AddVehicleToLane(v)) {
+                    pOrg->SmartReroute(v);
+                }
+            }
+            else {
+                cout << "[ERROR] Invalid Intersection " << INT_ID << endl;
+                delete v;
             }
         }
     }

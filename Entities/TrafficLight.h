@@ -63,7 +63,8 @@ public:
 
     // Debug Print
     void print() const {
-        char c = (State == GREEN ? 'G' : (State == YELLOW ? 'Y' : 'R'));
-        cout << "[" << c << " " << Timer << "]";
+        if (State == GREEN) cout << "[GREEN]";
+        else if (State == YELLOW) cout << "[YELLOW]";
+        else cout << "[RED]";
     }
 };

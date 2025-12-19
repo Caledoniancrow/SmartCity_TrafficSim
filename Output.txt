@@ -1,14 +1,17 @@
+CT	ID	AT	WT	XD	TYPE	INT	LN
+16	101	12	0	5	EV	1	2	BROKEN
+--	201	10	11	3	NC	1	1	CANCELED
+
 Simulation Statistics Report
 ----------------------------
-Total Finished Vehicles: 0
-Total Cancelled Vehicles: 0
-Average Wait Time: 0 ticks
+Total Finished: 1
+Total Cancelled: 1
+Total Broken: 1
+Avg Wait Time: 0
+Most Delayed Vehicle: ID 201 (Wait Time: 11)
 
-Details by Vehicle Type (Finished):
-  EV: Count=0, Avg Wait=0
+Details (Finished):
+  EV: Count=1, Avg Wait=0
   PT: Count=0, Avg Wait=0
   NC: Count=0, Avg Wait=0
   FV: Count=0, Avg Wait=0
-
-End of Report.
-	

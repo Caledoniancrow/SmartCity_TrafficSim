@@ -53,37 +53,94 @@ public:
         }
     }
 
+    // --- NEW HELPER: Calculate Score with Penalty ---
+    int getPriorityScore(Vehicle* v) {
+        if (!v) return 0;
+        int score = 0;
+        string type = v->getType(); // Ensure your Vehicle class has getType() returning string
+
+        // 1. Base Score
+        if (type == "EV") score = 40;
+        else if (type == "PT") score = 30;
+        else if (type == "FV") score = 20;
+        else score = 10;
+
+        // 2. BONUS LOGIC: Priority Downgrade
+        // If vehicle has been blocked/skipped 2 or more times, penalize it.
+        if (v->getBlockCount() >= 2) {
+            score -= 15;
+        }
+        return score;
+    }
+
+    // --- UPDATED FUNCTION: Pick Winner from 4 Queues ---
     bool PickNextVehicle(Vehicle*& V_ptr) {
-        if (!EV_Queue.IsEmpty()) {
-            EV* ev_ptr;
-            EV_Queue.dequeue(ev_ptr);
-            V_ptr = ev_ptr;
-            TotalVehicles--;
-            return true;
+        // 1. Peek at the front of all queues to see who is waiting
+        // We do NOT dequeue yet.
+        EV* ev = nullptr; 
+        if (!EV_Queue.IsEmpty()) ev = EV_Queue.peek();
+
+        PT* pt = nullptr; 
+        if (!PT_Queue.IsEmpty()) PT_Queue.peek(pt);
+
+        FV* fv = nullptr; 
+        if (!FV_Queue.IsEmpty()) FV_Queue.peek(fv);
+
+        NC* nc = nullptr; 
+        if (!NC_Queue.IsEmpty()) NC_Queue.peek(nc);
+
+        // 2. Compare them to find the Winner
+        Vehicle* winner = nullptr;
+        int maxScore = -999;
+        
+        // Check EV
+        if (ev) {
+            int s = getPriorityScore(ev);
+            if (s > maxScore) { maxScore = s; winner = ev; }
         }
-        if (!PT_Queue.IsEmpty()) {
-            PT* pt_ptr;
-            PT_Queue.dequeue(pt_ptr);
-            V_ptr = pt_ptr;
-            TotalVehicles--;
-            return true;
+        // Check PT
+        if (pt) {
+            int s = getPriorityScore(pt);
+            if (s > maxScore) { maxScore = s; winner = pt; }
         }
-        if (!NC_Queue.IsEmpty()) {
-            NC* nc_ptr;
-            NC_Queue.dequeue(nc_ptr);
-            V_ptr = nc_ptr;
-            TotalVehicles--;
-            return true;
+        // Check FV
+        if (fv) {
+            int s = getPriorityScore(fv);
+            if (s > maxScore) { maxScore = s; winner = fv; }
         }
-        if (!FV_Queue.IsEmpty()) {
-            FV* fv_ptr;
-            FV_Queue.dequeue(fv_ptr);
-            V_ptr = fv_ptr;
-            TotalVehicles--;
-            return true;
+        // Check NC
+        if (nc) {
+            int s = getPriorityScore(nc);
+            if (s > maxScore) { maxScore = s; winner = nc; }
         }
-        V_ptr = nullptr;
-        return false;
+
+        // If no one is waiting, return false
+        if (!winner) return false;
+
+        // 3. Check if the Winner is Broken
+        // If the car at the front (the winner) is broken, the whole lane is blocked.
+        if (winner->isBroken()) {
+            return false; 
+        }
+
+        // 4. Winner Exits: Dequeue and Reset Count
+        if (winner == ev) { EV* t; EV_Queue.dequeue(t); }
+        else if (winner == pt) { PT* t; PT_Queue.dequeue(t); }
+        else if (winner == fv) { FV* t; FV_Queue.dequeue(t); }
+        else if (winner == nc) { NC* t; NC_Queue.dequeue(t); }
+        
+        winner->resetBlockCount(); // Reset history because it successfully moved
+        V_ptr = winner;
+        TotalVehicles--;
+
+        // 5. Losers Wait: Increment Block Count
+        // Everyone else who was at the front but didn't win gets a "block" mark.
+        if (ev && ev != winner) ev->incrementBlockCount();
+        if (pt && pt != winner) pt->incrementBlockCount();
+        if (fv && fv != winner) fv->incrementBlockCount();
+        if (nc && nc != winner) nc->incrementBlockCount();
+
+        return true;
     }
 
     void PrintLaneStatus() const {
@@ -144,32 +201,97 @@ public:
     }
 
     void TickWaitingVehicles() {
+        // --- PROBABILITY CONFIG ---
+        int breakChance = 2; // 0.2% chance (2 in 1000)
+
+        // ==========================================
+        // 1. HANDLE EV QUEUE
+        // ==========================================
+        Queue<EV*> tempEV;
+        EV* ev;
+        while (EV_Queue.dequeue(ev)) {
+            if (ev->isBroken()) {
+                ev->decrementBrokenTime();
+            }
+            else {
+                ev->UpdateWaitingTime();
+                // Random Breakdown Check
+                if (rand() % 1000 < breakChance) {
+                    int duration = (rand() % 10) + 5;
+                    ev->breakDown(duration);
+                    cout << "   [FAILURE] EV " << ev->GetID() << " BROKE DOWN in Lane " << LaneID << "!" << endl;
+                }
+            }
+            tempEV.enqueue(ev);
+        }
+        while (tempEV.dequeue(ev)) {
+            EV_Queue.enqueue(ev, (100000 - ev->getAT()));
+        }
+
+        // ==========================================
+        // 2. HANDLE PT QUEUE
+        // ==========================================
         Queue<PT*> tempPT;
         PT* pt;
         while (PT_Queue.dequeue(pt)) {
-            pt->UpdateWaitingTime();
+            if (pt->isBroken()) {
+                pt->decrementBrokenTime();
+            }
+            else {
+                pt->UpdateWaitingTime();
+                if (rand() % 1000 < breakChance) {
+                    int duration = (rand() % 10) + 5;
+                    pt->breakDown(duration);
+                    cout << "   [FAILURE] PT " << pt->GetID() << " BROKE DOWN in Lane " << LaneID << "!" << endl;
+                }
+            }
             tempPT.enqueue(pt);
         }
         while (tempPT.dequeue(pt)) PT_Queue.enqueue(pt);
 
+        // ==========================================
+        // 3. HANDLE NC QUEUE
+        // ==========================================
         Queue<NC*> tempNC;
         NC* nc;
         while (NC_Queue.dequeue(nc)) {
-            nc->UpdateWaitingTime();
+            if (nc->isBroken()) {
+                nc->decrementBrokenTime();
+            }
+            else {
+                nc->UpdateWaitingTime();
+                if (rand() % 1000 < breakChance) {
+                    int duration = (rand() % 10) + 5;
+                    nc->breakDown(duration);
+                    cout << "   [FAILURE] NC " << nc->GetID() << " BROKE DOWN in Lane " << LaneID << "!" << endl;
+                }
+            }
             tempNC.enqueue(nc);
         }
         while (tempNC.dequeue(nc)) NC_Queue.enqueue(nc);
 
+        // ==========================================
+        // 4. HANDLE FV QUEUE
+        // ==========================================
         Queue<FV*> tempFV;
         FV* fv;
         while (FV_Queue.dequeue(fv)) {
-            fv->UpdateWaitingTime();
+            if (fv->isBroken()) {
+                fv->decrementBrokenTime();
+            }
+            else {
+                fv->UpdateWaitingTime();
+                if (rand() % 1000 < breakChance) {
+                    int duration = (rand() % 10) + 5;
+                    fv->breakDown(duration);
+                    cout << "   [FAILURE] FV " << fv->GetID() << " BROKE DOWN in Lane " << LaneID << "!" << endl;
+                }
+            }
             tempFV.enqueue(fv);
         }
         while (tempFV.dequeue(fv)) FV_Queue.enqueue(fv);
-
-        // FIX: Removed unused 'EV* ev;' to fix Warning C4101
     }
+
 
     bool RemoveVehicle(int vehicleID) {
         Queue<NC*> tempQueue;
@@ -193,6 +315,10 @@ public:
         return found;
     }
 
+    int getEVCount() const {
+        // Assuming EV_Queue is your PriorityQueue/Queue for EVs
+        return EV_Queue.getSize();
+    }
     ~Lane() {
         PT* pt; while (PT_Queue.dequeue(pt)) delete pt;
         NC* nc; while (NC_Queue.dequeue(nc)) delete nc;

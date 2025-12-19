@@ -73,7 +73,13 @@ public:
         return front->data;
     }
 
-    int GetSize() const { return size; }
+    bool peek(T& result) {
+        if (IsEmpty()) return false;
+        result = front->data;
+        return true;
+    }
+
+    int getSize() const { return size; }
 
     void print() const
     {
