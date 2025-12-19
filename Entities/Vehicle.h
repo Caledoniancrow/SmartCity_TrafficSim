@@ -12,7 +12,9 @@ protected:
     int WT;
     int INT;
     int LN;
-
+    int CT;
+    int BrokenDuration;
+    int consecutive_blocks;
 public:
     Vehicle(int id, const string& type, int arrivalTime, int crossingDuration, int intersection, int lane) {
         ID = id;
@@ -22,6 +24,9 @@ public:
         INT = intersection;
         LN = lane;
         WT = 0;
+        CT = 0;
+		BrokenDuration = 0;
+		consecutive_blocks = 0;
     }
 
     virtual ~Vehicle() {}
@@ -38,6 +43,23 @@ public:
 
     int getINT() const { return INT; }
     int getLN() const { return LN; }
+
+    void setCT(int time) { CT = time; }
+    int getCT() const { return CT; }
+
+    bool isBroken() const { return BrokenDuration > 0; }
+
+    void breakDown(int duration) {
+        BrokenDuration = duration;
+    }
+
+    void decrementBrokenTime() {
+        if (BrokenDuration > 0) BrokenDuration--;
+    }
+
+    void incrementBlockCount() { consecutive_blocks++; }
+    void resetBlockCount() { consecutive_blocks = 0; }
+    int getBlockCount() const { return consecutive_blocks; }
 };
 
 inline ostream& operator<<(ostream& os, const Vehicle* v) {

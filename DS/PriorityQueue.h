@@ -88,6 +88,7 @@ public:
         if (IsEmpty()) return nullptr;
         return head->data;
     }
+    int getSize() const { return size; }
 
     void print() const
     {

@@ -1,8 +1,9 @@
 1
+1
 1 2
 5 10
 4
-B 5 1 1 50      (Blockage: Time 5, ID 1, Lane 1, Duration 50)
-A N 10 201 3 1 1 (Arrival: NC, Time 10, ID 201... tries Lane 1 which is BLOCKED)
-A E 12 101 5 1 2 (Arrival: EV, Time 12, Lane 2 - Normal)
-X 40 201        (Cancel if it didn't reroute)
+B 5 1 1 50
+A N 10 201 3 1 1
+A E 12 101 5 1 2
+X 40 201
