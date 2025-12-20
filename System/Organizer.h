@@ -34,6 +34,16 @@ private:
     int CancelTime;
 
 public:
+
+    void UpdateIntersectionParams(int id, int maxWait, int cancelTime) {
+        // Convert ID to index (Assuming ID 1 is at index 0)
+        int index = id - 1;
+
+        if (index >= 0 && index < NumIntersections) {
+            // You need to ensure your Intersection class has this setter!
+            Intersections[index]->setParams(maxWait, cancelTime);
+        }
+    }
     // Event Queue (public so UI/Events can access it)
     PriorityQueue<Event*> EventsList;
 

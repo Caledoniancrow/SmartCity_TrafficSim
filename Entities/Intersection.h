@@ -22,6 +22,7 @@ private:
     int CurrentGreenLane;
 
 public:
+
     Intersection(int id, int maxWait, int cancelTime, int switchingCost = 2)
         : ID(id), MaxWait(maxWait), CancelT(cancelTime), SwitchingCost(switchingCost) {
 
@@ -42,6 +43,11 @@ public:
 
     int getCurrentGreenLaneID() const {
         return (CurrentGreenLane == -1) ? 0 : (CurrentGreenLane + 1);
+    }
+
+    void setParams(int maxWait, int cancelTime) {
+        this->MaxWait = maxWait;
+        this->CancelT = cancelTime;
     }
 
     // MODIFIED: Update now takes a lock parameter

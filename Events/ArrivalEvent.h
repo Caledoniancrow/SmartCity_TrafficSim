@@ -28,16 +28,16 @@ public:
     void Execute(Organizer* pOrg) override {
         Vehicle* v = nullptr;
         // Logic changed to if-else for string comparison
-        if (Type == "E") {
+        if (Type == "EV") {
             v = new EV(ID, Time, XD, INT_ID, Lane_ID, Prio);
         }
-        else if (Type == "P") {
+        else if (Type == "PT") {
             v = new PT(ID, Time, XD, INT_ID, Lane_ID);
         }
-        else if (Type == "N") {
+        else if (Type == "NC") {
             v = new NC(ID, Time, XD, INT_ID, Lane_ID);
         }
-        else if (Type == "F") {
+        else if (Type == "FV") {
             v = new FV(ID, Time, XD, INT_ID, Lane_ID, Cargo);
         }
 

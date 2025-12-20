@@ -18,19 +18,29 @@ void UI::ReadInputFile(string filename) {
         return;
     }
 
+    // 1. Read Number of Intersections
     int numIntersections;
-    if (!(inputFile >> numIntersections)) {
-        cout << "[ERROR] Failed to read number of intersections." << endl;
-        return;
+    if (!(inputFile >> numIntersections)) return;
+
+    if (numIntersections <= 0) numIntersections = 1; // Safety check
+
+    // Initialize the array first (with default dummy values)
+    // We will update the real values in the loop below.
+    pOrg->InitializeIntersections(numIntersections, 5, 10);
+
+    // ---------------------------------------------------------
+    // [FIX] Loop to read parameters for EACH Intersection
+    // ---------------------------------------------------------
+    for (int i = 0; i < numIntersections; ++i) {
+        int id, maxW, cancelT;
+        // Verify we can read the 3 values
+        if (inputFile >> id >> maxW >> cancelT) {
+            // Send these specific values to the Organizer
+            pOrg->UpdateIntersectionParams(id, maxW, cancelT);
+        }
     }
 
-    if (numIntersections <= 0) {
-        cout << "[WARNING] Invalid intersection count (" << numIntersections << "). Assuming 1." << endl;
-        numIntersections = 1;
-    }
-
-    // 2. Read Rerouting Map (Adjacency List)
-    // Checks if next input is map data (Road count) or params.
+    // 2. Read Roads (Now the file pointer is in the correct spot)
     int numRoads;
     if (inputFile >> numRoads) {
         for (int i = 0; i < numRoads; ++i) {
@@ -41,23 +51,6 @@ void UI::ReadInputFile(string filename) {
             }
         }
     }
-
-    int maxWait, cancelTime;
-    if (!(inputFile >> maxWait >> cancelTime)) {
-        cout << "[ERROR] Failed to read MaxWait/CancelTime." << endl;
-        return;
-    }
-
-    if (maxWait <= 0) {
-        cout << "[WARNING] Invalid MaxWait (" << maxWait << "). Setting to default 5." << endl;
-        maxWait = 5;
-    }
-    if (cancelTime <= 0) {
-        cout << "[WARNING] Invalid CancelTime (" << cancelTime << "). Setting to default 10." << endl;
-        cancelTime = 10;
-    }
-
-    pOrg->InitializeIntersections(numIntersections, maxWait, cancelTime);
 
     int numEvents;
     inputFile >> numEvents;
@@ -73,7 +66,7 @@ void UI::ReadInputFile(string filename) {
             bool cargo = false;
 
             // Read the core data
-            inputFile >> vType >> time >> id >> xd >> inter >> lane;
+            inputFile >> vType >> time >> id >> inter >> lane >> xd;
 
             // Check specific types for extra parameters
             if (vType == "E") {
