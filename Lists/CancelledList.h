@@ -7,8 +7,12 @@ private:
     Queue<Vehicle*> cancelledQ;
 public:
     void addVehicle(Vehicle* v) {
-        if (v) cancelledQ.enqueue(v);
+        if (v) {
+            cancelledQ.enqueue(v);
+        }
     }
 
-    Queue<Vehicle*>* getList() { return &cancelledQ; }
+    Queue<Vehicle*>* getList() {
+        return &cancelledQ;
+    }
 };

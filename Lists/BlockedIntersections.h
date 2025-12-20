@@ -20,10 +20,9 @@ public:
         return blockedIDs.search(id);
     }
 
-    // --- ENHANCED PRINT (Step 2) ---
     void print() {
         if (!blockedIDs.IsEmpty()) {
-            cout << "!!! BLOCKED INTERSECTIONS: ";
+            cout<<"!! BLOCKED INTERSECTIONS:";
             blockedIDs.print();
             cout << endl;
         }

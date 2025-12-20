@@ -1,6 +1,6 @@
 #pragma once
-
 template <typename T>
+
 class Node
 {
 public :
@@ -9,8 +9,8 @@ public :
 
 	Node(T value)
 	{
-		data = value;
-		next = nullptr;
+		data= value;
+		next= nullptr;
 	}
 
 };

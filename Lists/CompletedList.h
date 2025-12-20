@@ -9,5 +9,7 @@ public:
     void addVehicle(Vehicle* v) {
         if (v) completedQ.enqueue(v);
     }
-    Queue<Vehicle*>* getList() { return &completedQ; }
+    Queue<Vehicle*>* getList() { 
+        return &completedQ; 
+    }
 };
