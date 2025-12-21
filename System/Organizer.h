@@ -25,13 +25,6 @@ private:
     int CancelTime;
 
 public:
-    void UpdateIntersectionParams(int id,int maxWait,int cancelTime) {
-        int index= id - 1;
-
-        if (index >=0 && index< NumIntersections) {
-            Intersections[index]->setParams(maxWait,cancelTime);
-        }
-    }
     PriorityQueue<Event*> EventsList;
 
     Organizer() :CurrentTime(0),Intersections(nullptr),NumIntersections(0),MaxWait(5),CancelTime(10) {}
@@ -85,9 +78,10 @@ public:
         return &cityMap;
     }
 
-    void setSimulationParams(int maxWait,int cancelTime) {
-        MaxWait= maxWait;
-        CancelTime= cancelTime;
+    void UpdateIntersectionParams(int id, int maxWait, int cancelTime) {
+        if (id > 0 && id <= NumIntersections) {
+            Intersections[id - 1]->setParams(maxWait, cancelTime);
+        }
     }
 
     void AddEvent(Event* e) {
@@ -204,8 +198,8 @@ public:
             return false;
         }
 
-        for (int i= 0; i < NumIntersections; ++i) {
-            if (!Intersections[i]->IsEmpty()) {
+        for (int i= 1; i < NumIntersections; ++i) {
+            if (Intersections[i] && !Intersections[i]->IsEmpty()) {
                 return false;
             }
         }

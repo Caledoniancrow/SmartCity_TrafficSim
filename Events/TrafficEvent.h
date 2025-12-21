@@ -15,7 +15,15 @@ public:
         return 2;
     }
 
-    void Execute(Organizer* pOrg) override {
-        cout<<"Executing Traffic Event (Blockage) on Lane"<<Lane_ID<<"for"<<Duration<<"ticks"<<endl;
+    void Execute(Organizer* pOrg) {
+   
+    Intersection* inter = pOrg->getIntersection(ID);
+    
+    if (inter) {
+       
+        inter->SetLaneBlockage(Lane_ID,true, Duration);
+        
+        cout << "[EVENT] Blocking Lane " << Lane_ID << " at Int " << ID << " for " << Duration << " ticks." << endl;
     }
+}
 };

@@ -1,14 +1,13 @@
 CT	ID	AT	WT	XD	TYPE	INT	LN
-16	101	12	0	5	EV	1	2	BROKEN
---	201	10	11	3	NC	1	1	CANCELED
+0	701	5	0	20	EV	1	2
 
 Simulation Statistics Report
 ----------------------------
 Total Finished: 1
-Total Cancelled: 1
-Total Broken: 1
+Total Cancelled: 0
+Total Broken: 0
 Avg Wait Time: 0
-Most Delayed Vehicle: ID 201 (Wait Time: 11)
+Most Delayed Vehicle: ID 701 (Wait Time: 0)
 
 Details (Finished):
   EV: Count=1, Avg Wait=0

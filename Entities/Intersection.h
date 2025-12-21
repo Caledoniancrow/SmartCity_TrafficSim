@@ -12,6 +12,7 @@ private:
     Lane* lanes[MAX_LANES];
     TrafficLight* lights[MAX_LANES];
     bool blockedLanes[MAX_LANES];
+    int blockedTimer[MAX_LANES];
     int MaxWait;
     int CancelT;
     int SwitchingCost;
@@ -28,19 +29,26 @@ public:
             lanes[i]= new Lane(i+1);
             lights[i]=new TrafficLight(5,2,10);
             blockedLanes[i]= false;
+            blockedTimer[i] = 0;
         }
         for (int i= 5;i<MAX_LANES;++i) {
             lanes[i]=nullptr;
             lights[i]= nullptr;
             blockedLanes[i]= false;
+            blockedTimer[i] = 0;
         }
+    }
+
+    void setParams(int maxWait, int cancelTime) {
+        this->MaxWait = maxWait;
+        this->CancelT = cancelTime;
     }
 
     int getCurrentGreenLaneID() const {
         return (CurrentGreenLane== -1)? 0 :(CurrentGreenLane +1);
     }
 
-    // MODIFIED: Update now takes a lock parameter
+    
     void Update(bool lockedByFV = false) {
         if (SwitchCooldownTimer > 0) {
             SwitchCooldownTimer--;
@@ -80,30 +88,26 @@ public:
         if (!v) {
             return false;
         }
-        int laneID= v->getLN();
-        int index =laneID - 1;
 
-        if (index >=0 && index<5 && lanes[index]) {
+        int laneID = v->getLN();
+        int index = laneID - 1;
+
+        
+        if (index >= 0 && index < 5 && lanes[index]) {
+
+            
             if (blockedLanes[index]) {
-                cout <<"[INT] Lane"<<laneID<<"is blocked by accident"<<endl;
-
-                for (int i=0;i< 5; ++i) {
-                    if (!blockedLanes[i] && lanes[i]) {
-                        cout <<"-> Local Reroute to Lane"<<(i + 1)<<endl;
-                        lanes[i]->AddVehicle(v);
-                        return true; 
-                    }
-                }
-
-                cout<<"->All lanes blocked   Requesting Global Reroute"<<endl;
+               
+                cout << "[INT] Lane " << laneID << " is BLOCKED. Rejecting vehicle for Global Reroute." << endl;
                 return false;
             }
+            
 
             lanes[index]->AddVehicle(v);
             return true;
         }
         else {
-            cout<<"Error: Vehicle assigned to invalid Lane"<<laneID<<endl;
+            cout << "[ERROR] Vehicle assigned to invalid Lane " << laneID << endl;
             return false;
         }
     }
@@ -125,12 +129,24 @@ public:
         return nullptr;
     }
 
-    void CheckAutoEvents(int CurrentTime,Queue<Vehicle*>* cancelledListRef) {
-        for (int i=0;i< 5;++i) {
+    void CheckAutoEvents(int CurrentTime, Queue<Vehicle*>* cancelledListRef) {
+        for (int i = 0; i < 5; ++i) {
+
+            if (blockedLanes[i] && blockedTimer[i] > 0) {
+                blockedTimer[i]--; 
+
+                
+                if (blockedTimer[i] <= 0) {
+                    blockedLanes[i] = false;
+                    blockedTimer[i] = 0;
+                    
+                }
+            }
+            
             if (lanes[i]) {
                 lanes[i]->TickWaitingVehicles();
-                lanes[i]->CheckPromotions(MaxWait,CurrentTime,nullptr);
-                lanes[i]->CheckCancellations(CancelT,cancelledListRef);
+                lanes[i]->CheckPromotions(MaxWait, CurrentTime, nullptr);
+                lanes[i]->CheckCancellations(CancelT, cancelledListRef);
             }
         }
     }
@@ -144,9 +160,20 @@ public:
         return false;
     }
 
-    void SetLaneBlockage(int laneID,bool status) {
-        int index= laneID - 1;
-        if (index >=0 && index< 5) blockedLanes[index]= status;
+    void SetLaneBlockage(int laneID, bool status, int duration) {
+        int index = laneID - 1;
+        if (index >= 0 && index < 5) {
+            blockedLanes[index] = status;
+
+            if (status) {
+                
+                blockedTimer[index] = duration;
+            }
+            else {
+               
+                blockedTimer[index] = 0;
+            }
+        }
     }
 
     bool IsEmpty() const {

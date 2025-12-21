@@ -154,7 +154,17 @@
   </ItemGroup>
   <ItemGroup>
     <Text Include="Input.txt" />
+    <Text Include="Input2.txt" />
+    <Text Include="Input3.txt" />
+    <Text Include="Input4.txt" />
+    <Text Include="Input5.txt" />
+    <Text Include="Input6.txt" />
     <Text Include="Output.txt" />
+    <Text Include="Output2.txt" />
+    <Text Include="Output3.txt" />
+    <Text Include="Output4.txt" />
+    <Text Include="Output5.txt" />
+    <Text Include="Output6.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

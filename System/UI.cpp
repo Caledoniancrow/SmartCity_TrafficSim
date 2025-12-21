@@ -12,36 +12,34 @@ using namespace std;
 void UI::ReadInputFile(string filename) {
     ifstream inputFile(filename);
     if (!inputFile.is_open()) {
-        cout<<"[ERROR] Cannot open input file:"<<filename<<endl;
+        cout << "[ERROR] Cannot open input file: " << filename << endl;
         return;
     }
 
     // 1. Read Number of Intersections
     int numIntersections;
-    if (!(inputFile >> numIntersections)) {
-        return;
-    }
+    if (!(inputFile >> numIntersections)) return;
 
-    if (numIntersections <= 0) {
-        numIntersections = 1;
-    }
+    if (numIntersections <= 0) numIntersections = 1;
 
     pOrg->InitializeIntersections(numIntersections, 5, 10);
 
-    for (int i= 0; i< numIntersections; ++i) {
-        int id,maxW,cancelT;
-        if (inputFile>> id>> maxW >>cancelT) {
-            pOrg->UpdateIntersectionParams(id, maxW,cancelT);
+
+    for (int i = 0; i < numIntersections; ++i) {
+        int id, maxW, cancelT;
+        if (inputFile >> id >> maxW >> cancelT) {
+
+            pOrg->UpdateIntersectionParams(id, maxW, cancelT);
         }
     }
 
     int numRoads;
     if (inputFile >> numRoads) {
-        for (int i= 0; i <numRoads; ++i) {
-            int from,to;
-            inputFile>>from>>to;
+        for (int i = 0; i < numRoads; ++i) {
+            int from, to;
+            inputFile >> from >> to;
             if (pOrg->getCityMap()) {
-                pOrg->getCityMap()->AddRoad(from,to);
+                pOrg->getCityMap()->AddRoad(from, to);
             }
         }
     }
@@ -59,7 +57,7 @@ void UI::ReadInputFile(string filename) {
             int time,id,xd,inter,lane,prio= 0;
             bool cargo= false;
 
-            inputFile>>vType>> time>>id >>inter>> lane>>xd;
+            inputFile >> vType >> time >> id >> inter >> lane >> xd;
 
             if (vType=="E") {
                 inputFile>>prio;
@@ -130,74 +128,72 @@ void UI::PrintCurrentState() {
 void UI::OutputStatsFile(string filename) {
     ofstream outFile(filename);
     if (!outFile.is_open()) {
-        cout <<"Error creating output file:"<<filename<<endl;
+        cout << "Error creating output file: " << filename << endl;
         return;
     }
 
-    outFile<<"CT\tID\tAT\tWT\tXD\tTYPE\tINT\tLN"<< endl;
+
+    outFile << "CT\tID\tAT\tWT\tXD\tTYPE\tINT\tLN" << endl;
 
     Queue<Vehicle*>* finishedQ = pOrg->getFinishedList()->getList();
     Queue<Vehicle*>* cancelledQ = pOrg->getCancelledList()->getList();
 
-    int totalFinished= 0,totalCancelled = 0,totalBroken= 0;;
-    long long sumWait= 0;
+    int totalFinished = 0, totalCancelled = 0, totalBroken = 0;
+    long long sumWait = 0;
+    int cnt[4] = { 0 }; 
+    long long wait[4] = { 0 };
+    int maxWT = -1, maxWT_ID = -1;
 
-    int cnt[4]={ 0 };
-    long long wait[4]= { 0 };
+    Vehicle* v = nullptr;
 
- 
-    int maxWT= -1;
-    int maxWT_ID= -1;
-
-    Vehicle* v= nullptr;
-
+  
     while (finishedQ->dequeue(v)) {
-        if (!v) { 
-            continue; 
-        }
+        if (!v) continue;
 
         outFile << v->getCT() << "\t"
-            << v->GetID()<< "\t"
-            << v->getAT()<<"\t"
+            << v->GetID() << "\t"
+            << v->getAT() << "\t"
             << v->getWT() << "\t"
-            << v->getXD() <<"\t"
+            << v->getXD() << "\t"
             << v->getType() << "\t"
-            << v->getINT()<< "\t"
-            << v->getLN()<<"\tBROKEN"<< endl;;
+            << v->getINT() << "\t"
+            << v->getLN();
+
+
+        outFile << endl;
 
         totalFinished++;
         sumWait += v->getWT();
 
         if (v->getWT() > maxWT) {
-            maxWT= v->getWT();
-            maxWT_ID= v->GetID();
+            maxWT = v->getWT();
+            maxWT_ID = v->GetID();
         }
 
-        string t= v->getType();
-        if (t=="EV") { 
-            cnt[0]++; wait[0] += v->getWT(); 
-        }
-        else if (t== "PT") { 
-            cnt[1]++;wait[1] += v->getWT(); 
-        }
-        else if (t== "NC") {
-            cnt[2]++; wait[2] += v->getWT(); 
-        }
-        else if (t== "FV") {
-            cnt[3]++; wait[3] += v->getWT(); 
-        }
+        string t = v->getType();
+        if (t == "EV") { cnt[0]++; wait[0] += v->getWT(); }
+        else if (t == "PT") { cnt[1]++; wait[1] += v->getWT(); }
+        else if (t == "NC") { cnt[2]++; wait[2] += v->getWT(); }
+        else if (t == "FV") { cnt[3]++; wait[3] += v->getWT(); }
 
-        delete v; 
+        delete v;
     }
 
     while (cancelledQ->dequeue(v)) {
-        outFile << "--\t"<< v->GetID()<<"\t"<< v->getAT()<<"\t"<<v->getWT() <<"\t"<<v->getXD() <<" \t"<< v->getType()<<"\t"<< v->getINT()<<"\t"<<v->getLN() <<"\tCANCELED"<<endl;
+        outFile << "--\t"
+            << v->GetID() << "\t"
+            << v->getAT() << "\t"
+            << v->getWT() << "\t"
+            << v->getXD() << "\t"
+            << v->getType() << "\t"
+            << v->getINT() << "\t"
+            << v->getLN() << "\tCANCELED" << endl;
 
         if (v->getWT() > maxWT) {
-            maxWT= v->getWT();
-            maxWT_ID= v->GetID();
+            maxWT = v->getWT();
+            maxWT_ID = v->GetID();
         }
-		totalBroken++;
+
         totalCancelled++;
         delete v;
     }
@@ -206,26 +202,22 @@ void UI::OutputStatsFile(string filename) {
 
     outFile << "\nSimulation Statistics Report" << endl;
     outFile << "----------------------------" << endl;
-    outFile << "Total Finished:"<< totalFinished << endl;
-    outFile << "Total Cancelled:" <<totalCancelled<<endl;
-    outFile <<"Total Broken: "<<totalBroken<<endl;
-    outFile <<"Avg Wait Time:"<<avgWait<<endl;
+    outFile << "Total Finished: " << totalFinished << endl;
+    outFile << "Total Cancelled: " << totalCancelled << endl;
+    outFile << "Total Broken: " << totalBroken << endl;
+    outFile << "Avg Wait Time: " << avgWait << endl;
 
-    if (maxWT_ID != -1) {
-        outFile << "Most Delayed Vehicle: ID "<<maxWT_ID<<"(Wait Time: "<<maxWT<<")"<<endl;
-    }
-    else {
-        outFile <<"Most Delayed Vehicle: None"<< endl;
-    }
+    if (maxWT_ID != -1) outFile << "Most Delayed Vehicle: ID " << maxWT_ID << " (Wait Time: " << maxWT << ")" << endl;
+    else outFile << "Most Delayed Vehicle: None" << endl;
 
-    outFile << "\nDetails (Finished):" <<endl;
-    outFile <<"EV: Count="<<cnt[0]<<",Avg Wait="<<(cnt[0]? (double)wait[0]/cnt[0]: 0)<<endl;
-    outFile<<"PT: Count="<<cnt[1] <<",AvgWait="<<(cnt[1]?(double)wait[1] /cnt[1]: 0)<< endl;
-    outFile<<"NC: Count="<<cnt[2]<<",Avg Wait="<<(cnt[2] ? (double)wait[2]/ cnt[2] :0) << endl;
-    outFile <<"FV: Count="<<cnt[3] << ",Avg Wait="<< (cnt[3] ?(double)wait[3] /cnt[3] : 0) << endl;
+    outFile << "\nDetails (Finished):" << endl;
+    outFile << "  EV: Count=" << cnt[0] << ", Avg Wait=" << (cnt[0] ? (double)wait[0] / cnt[0] : 0) << endl;
+    outFile << "  PT: Count=" << cnt[1] << ", Avg Wait=" << (cnt[1] ? (double)wait[1] / cnt[1] : 0) << endl;
+    outFile << "  NC: Count=" << cnt[2] << ", Avg Wait=" << (cnt[2] ? (double)wait[2] / cnt[2] : 0) << endl;
+    outFile << "  FV: Count=" << cnt[3] << ", Avg Wait=" << (cnt[3] ? (double)wait[3] / cnt[3] : 0) << endl;
 
     outFile.close();
-    cout <<"Statistics saved to "<<filename<<endl;
+    cout << "Statistics saved to " << filename << endl;
 }
 
 int UI::SelectMode() {
