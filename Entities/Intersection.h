@@ -40,13 +40,9 @@ public:
         return (CurrentGreenLane== -1)? 0 :(CurrentGreenLane +1);
     }
 
-    void setParams(int maxWait,int cancelTime) {
-        this->MaxWait= maxWait;
-        this->CancelT=cancelTime;
-    }
-
-    void Update(bool lockedByFV= false) {
-        if (SwitchCooldownTimer >0) {
+    // MODIFIED: Update now takes a lock parameter
+    void Update(bool lockedByFV = false) {
+        if (SwitchCooldownTimer > 0) {
             SwitchCooldownTimer--;
             if (SwitchCooldownTimer ==0) {
                 if (CurrentGreenLane != -1 &&lights[CurrentGreenLane]) {

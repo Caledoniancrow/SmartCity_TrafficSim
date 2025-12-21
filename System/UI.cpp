@@ -16,6 +16,7 @@ void UI::ReadInputFile(string filename) {
         return;
     }
 
+    // 1. Read Number of Intersections
     int numIntersections;
     if (!(inputFile >> numIntersections)) {
         return;

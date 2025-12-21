@@ -33,14 +33,14 @@ public:
         if (Type=="EV") {
             v= new EV(ID,Time,XD,INT_ID,Lane_ID,Prio);
         }
-        else if (Type=="PT") {
-            v= new PT(ID,Time,XD,INT_ID,Lane_ID);
+        else if (Type == "P") {
+            v = new PT(ID, Time, XD, INT_ID, Lane_ID);
         }
-        else if (Type =="NC") {
-            v= new NC(ID,Time,XD,INT_ID,Lane_ID);
+        else if (Type == "N") {
+            v = new NC(ID, Time, XD, INT_ID, Lane_ID);
         }
-        else if (Type== "FV") {
-            v= new FV(ID,Time,XD,INT_ID,Lane_ID,Cargo);
+        else if (Type == "F") {
+            v = new FV(ID, Time, XD, INT_ID, Lane_ID, Cargo);
         }
 
         if (v) {
