@@ -1,0 +1,19 @@
+Team Member #1:
+ - Name: Omar Amgad
+ - ID: 202400515
+ - Email: s-omar.aly@zewailcity.edu.eg
+
+Team Member #2:
+ - Name: Beshoy Azez
+ - ID: 202401658
+ - Email: s-beshoy.azez@zewailcity.edu.eg
+
+Team Member #3:
+ - Name: Abdulrahman Qenawi
+ - ID: 202401717
+ - Email: s-abdulrahman.qenawi@zewailcity.edu.eg
+
+Team Member #4:
+ - Name: Karim Mohamed Alamir
+ - ID: 202401696
+ - Email: s-karim.sharaf@zewailcity.edu.eg

@@ -1,16 +1,16 @@
 CT	ID	AT	WT	XD	TYPE	INT	LN
-0	701	5	0	20	EV	1	2
+18	606	4	5	10	EV	3	2
 
 Simulation Statistics Report
 ----------------------------
 Total Finished: 1
 Total Cancelled: 0
 Total Broken: 0
-Avg Wait Time: 0
-Most Delayed Vehicle: ID 701 (Wait Time: 0)
+Avg Wait Time: 5
+Most Delayed Vehicle: ID 606 (Wait Time: 5)
 
 Details (Finished):
-  EV: Count=1, Avg Wait=0
+  EV: Count=1, Avg Wait=5
   PT: Count=0, Avg Wait=0
   NC: Count=0, Avg Wait=0
   FV: Count=0, Avg Wait=0
